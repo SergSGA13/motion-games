@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Проверка связки: телефон-камера и экран</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #0b0f1a; color: #e2e8f0; font: 14px system-ui, sans-serif; }
+  .wrap { display: grid; grid-template-columns: 1fr 2fr; gap: 8px; height: calc(100% - 28px); padding: 0 8px 8px; box-sizing: border-box; }
+  iframe { width: 100%; height: 100%; border: 1px solid #334155; border-radius: 8px; background: #000; }
+  p { margin: 6px 8px; }
+</style>
+</head>
+<body>
+<p>Слева «телефон» в режиме проверки без камеры, справа экран игры в режиме «Телефон как камера».</p>
+<div class="wrap">
+  <iframe id="cam" src="../camera.html?demo"></iframe>
+  <iframe id="screen" src="../runner.html?screen"></iframe>
+</div>
+</body>
+</html>

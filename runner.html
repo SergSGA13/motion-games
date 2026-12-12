@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0f1a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<title>Забег вдвоём</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; background: #0b0f1a; color: #f1f5f9; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; overflow: hidden; user-select: none; -webkit-user-select: none; }
+  #stage { position: fixed; inset: 0; }
+  #stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  #video { position: absolute; left: 50%; bottom: 12px; width: 19vw; height: auto; transform: translateX(-50%); border-radius: 10px; display: none; background: #000; }
+  #video.on { display: block; }
+  #video.mirror { transform: translateX(-50%) scaleX(-1); }
+  #video.big { width: 40vw; bottom: 6vh; }
+  #btnMenu { position: absolute; left: 10px; bottom: 26px; font: 600 13px system-ui, sans-serif; color: #e2e8f0; background: rgba(15,23,42,0.6); border: 1px solid #334155; border-radius: 8px; padding: 5px 10px; cursor: pointer; }
+  .screen { position: fixed; inset: 0; z-index: 10; background: rgba(11,15,26,0.96); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1em; padding: 2em; text-align: center; overflow: auto; }
+  .screen[hidden] { display: none; }
+  h1 { font-size: clamp(30px, 5vw, 64px); font-weight: 900; }
+  .sub { color: #94a3b8; max-width: 44em; font-size: clamp(14px, 1.6vw, 22px); line-height: 1.45; }
+  .row { display: flex; gap: 0.8em; flex-wrap: wrap; justify-content: center; }
+  .big { font: 700 clamp(16px, 2.1vw, 30px) system-ui, sans-serif; color: #fff; padding: 0.6em 1.4em; border-radius: 0.7em; border: none; background: #3b82f6; cursor: pointer; }
+  .big.ghost { background: transparent; border: 2px solid #a855f7; }
+  .big:disabled { opacity: 0.5; }
+  .screen button:focus-visible, .screen select:focus-visible, .screen a:focus-visible, .screen input:focus-visible { outline: 4px solid #fde68a; outline-offset: 3px; }
+  #phonePanel { position: absolute; left: 50%; bottom: 6vh; transform: translateX(-50%); display: flex; align-items: center; gap: 1.2em; padding: 1em 1.4em; background: rgba(15,23,42,0.9); border: 2px solid #334155; border-radius: 16px; max-width: 92vw; }
+  #phonePanel[hidden] { display: none; }
+  #phoneQr { background: #fff; padding: 10px; border-radius: 10px; line-height: 0; }
+  #phoneQr[hidden] { display: none; }
+  #phoneQr svg { width: clamp(110px, 14vw, 200px); height: auto; }
+  #phonePanel .ptext { display: flex; flex-direction: column; gap: 0.35em; text-align: left; font-size: clamp(14px, 1.6vw, 24px); }
+  #phonePanel .ptext b { font-size: 1.15em; }
+  #phoneUrl { font-weight: 800; color: #93c5fd; overflow-wrap: break-word; }
+  #phonePanel small { color: #94a3b8; font-size: 0.8em; }
+  .form { display: flex; gap: 1.2em; flex-wrap: wrap; justify-content: center; font-size: clamp(13px, 1.4vw, 19px); color: #cbd5e1; }
+  .form label { display: flex; flex-direction: column; gap: 0.3em; text-align: left; }
+  .form label.check { flex-direction: row; align-items: center; gap: 0.5em; }
+  .form select { font: inherit; padding: 0.3em; border-radius: 0.4em; }
+  .state { color: #94a3b8; font-size: clamp(12px, 1.3vw, 18px); }
+  .err { color: #f87171; max-width: 44em; white-space: pre-wrap; }
+  .sub.small { font-size: clamp(12px, 1.2vw, 17px); }
+  .links a { color: #93c5fd; margin: 0 0.6em; font-size: clamp(12px, 1.3vw, 18px); }
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="c3d"></canvas>
+  <video id="video" playsinline muted></video>
+  <canvas id="hud"></canvas>
+  <button id="btnMenu" type="button">Меню</button>
+  <div id="phonePanel" hidden>
+    <div id="phoneQr"></div>
+    <div class="ptext">
+      <b>Откройте на телефоне</b>
+      <span id="phoneUrl"></span>
+      <small>или наведите камеру телефона на QR-код</small>
+      <small>Телефон и этот экран должны быть в одной сети Wi-Fi</small>
+    </div>
+  </div>
+</div>
+
+<div id="menu" class="screen">
+  <h1>Забег вдвоём</h1>
+  <p class="sub">Бегите на месте, чтобы разогнаться. Прыгайте через барьеры, приседайте под балками,
+    наклоняйтесь в поворотах. Слева 🔵 игрок 1, справа 🟣 игрок 2.</p>
+  <div class="row">
+    <button id="btnCam" class="big" type="button">Играть с камерой</button>
+    <button id="btnRemote" class="big" type="button">Телефон как камера</button>
+    <button id="btnKeys" class="big ghost" type="button">С клавиатуры</button>
+    <button id="btnDemo" class="big ghost" type="button">Демо: два бота</button>
+  </div>
+  <div class="form">
+    <label>Длина забега
+      <select id="setLen">
+        <option value="300">Короткий, 300 м</option>
+        <option value="600">Обычный, 600 м</option>
+        <option value="1000">Длинный, 1000 м</option>
+      </select>
+    </label>
+    <label>Камера этого устройства
+      <select id="setFacing">
+        <option value="user">Фронтальная</option>
+        <option value="environment">Основная (задняя)</option>
+      </select>
+    </label>
+    <label>Графика
+      <select id="setQuality">
+        <option value="0.6">Быстрая</option>
+        <option value="1">Обычная</option>
+        <option value="1.5">Чёткая</option>
+      </select>
+    </label>
+    <label class="check"><input id="setSound" type="checkbox"> Звуки</label>
+  </div>
+  <div id="loadState" class="state"></div>
+  <p id="err" class="err"></p>
+  <p id="remoteNote" class="sub small">«Телефон как камера»: игра идёт на этом экране (проектор, компьютер), а телефон только снимает игроков.</p>
+  <div class="links"><a href="index.html">Тест движений</a><a id="camLink" href="camera.html">Страница камеры для телефона</a><a href="styles.html">Примеры стилей</a></div>
+</div>
+
+<script type="module" src="js/runner/main.js"></script>
+</body>
+</html>

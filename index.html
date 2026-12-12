@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0f1a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<title>Тест движений</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<div id="stage">
+  <video id="video" class="mirror" playsinline muted></video>
+  <canvas id="overlay"></canvas>
+  <div id="flash0" class="flash p0"></div>
+  <div id="flash1" class="flash p1"></div>
+  <section id="panel0" class="panel p0"></section>
+  <section id="panel1" class="panel p1"></section>
+  <header id="topbar">
+    <span id="fps">-- к/с</span>
+    <span id="info"></span>
+    <button id="btnReset" type="button">Сброс</button>
+    <button id="btnSettings" type="button">Настройки</button>
+    <button id="btnMenu" type="button">Меню</button>
+  </header>
+  <div id="rotate">Поверните телефон горизонтально</div>
+</div>
+
+<div id="start" class="screen">
+  <h1>Тест движений</h1>
+  <p class="sub">Встаньте вдвоём в 2,5-3,5 м от камеры, чтобы оба были видны целиком, от головы до ног.
+    Слева 🔵 игрок 1, справа 🟣 игрок 2.</p>
+  <p class="sub">Проверяем: прыжок, присед, наклон влево и вправо, бег на месте, руки вверх.</p>
+  <div id="loadState" class="state">Загружаю нейросеть...</div>
+  <div class="row">
+    <button id="btnStart" class="big" type="button">Включить камеру</button>
+    <button id="btnDemo" class="big ghost" type="button">Демо без камеры</button>
+  </div>
+  <div id="phone" hidden>
+    <p>Чтобы открыть на телефоне, наведите камеру телефона на код:</p>
+    <div id="qr"></div>
+    <p id="phoneUrl" class="url"></p>
+  </div>
+  <p id="err" class="err"></p>
+  <p class="sub"><a href="runner.html" style="color:#93c5fd">Забег вдвоём</a> · <a href="camera.html" style="color:#93c5fd">Телефон как камера</a> · <a href="styles.html" style="color:#93c5fd">Примеры стилей</a></p>
+</div>
+
+<div id="settings" class="screen" hidden>
+  <h2>Настройки</h2>
+  <div class="form">
+    <label>Камера
+      <select id="setFacing">
+        <option value="user">Фронтальная</option>
+        <option value="environment">Основная (задняя)</option>
+      </select>
+    </label>
+    <label>Нейросеть
+      <select id="setModel">
+        <option value="lite">Лёгкая (быстрее)</option>
+        <option value="full">Точная (медленнее)</option>
+      </select>
+    </label>
+    <label>Чувствительность <output id="sensOut"></output>
+      <input id="setSens" type="range" min="0.6" max="1.6" step="0.1">
+    </label>
+    <label class="check"><input id="setMirror" type="checkbox"> Зеркальное изображение</label>
+    <label class="check"><input id="setVideo" type="checkbox"> Показывать видео с камеры</label>
+    <label class="check"><input id="setSound" type="checkbox"> Звуки</label>
+  </div>
+  <button id="btnClose" class="big" type="button">Готово</button>
+</div>
+
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

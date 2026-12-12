@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0f1a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<title>Камера для игры</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; background: #000; color: #f1f5f9; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; overflow: hidden; user-select: none; -webkit-user-select: none; }
+  #stage { position: fixed; inset: 0; }
+  #video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #000; }
+  #video.mirror { transform: scaleX(-1); }
+  #overlay { position: absolute; inset: 0; width: 100%; height: 100%; }
+  #bar { position: absolute; left: 0; right: 0; top: 0; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; padding: 6px 8px 14px; background: linear-gradient(rgba(0,0,0,0.75), rgba(0,0,0,0)); font-size: 13px; font-weight: 600; }
+  #bar .sp { flex: 1; }
+  .pill { display: inline-block; padding: 3px 10px; border-radius: 999px; background: rgba(30,41,59,0.9); }
+  .pill.ok { background: rgba(37,99,235,0.9); }
+  .pill.warn { background: rgba(180,83,9,0.92); }
+  .pill.bad { background: rgba(185,28,28,0.92); }
+  #netState { border-radius: 12px; max-width: 40em; padding: 5px 12px; }
+  #tools { position: absolute; right: 8px; bottom: 8px; display: flex; gap: 8px; }
+  #tools button { font: 600 14px system-ui, sans-serif; color: #e2e8f0; background: rgba(15,23,42,0.8); border: 1px solid #334155; border-radius: 8px; padding: 8px 12px; }
+  #rotate { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); background: rgba(180,83,9,0.95); padding: 0.8em 1.2em; border-radius: 12px; font-weight: 700; text-align: center; }
+  #rotate[hidden] { display: none; }
+  .screen { position: fixed; inset: 0; z-index: 10; background: rgba(11,15,26,0.97); display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: 0.8em; padding: 1.2em; text-align: center; overflow: auto; }
+  .screen[hidden] { display: none; }
+  h1 { font-size: clamp(24px, 5vw, 44px); font-weight: 900; }
+  .sub { color: #94a3b8; max-width: 40em; font-size: clamp(14px, 2.2vw, 18px); line-height: 1.4; }
+  .steps { text-align: left; max-width: 40em; font-size: clamp(14px, 2.2vw, 18px); line-height: 1.45; color: #e2e8f0; padding-left: 1.4em; }
+  .row { display: flex; gap: 0.7em; flex-wrap: wrap; justify-content: center; }
+  .big { font: 700 clamp(16px, 2.6vw, 22px) system-ui, sans-serif; color: #fff; padding: 0.6em 1.3em; border-radius: 0.7em; border: none; background: #3b82f6; }
+  .big.ghost { background: transparent; border: 2px solid #a855f7; }
+  .big:disabled { opacity: 0.5; }
+  .form { display: flex; gap: 1em; flex-wrap: wrap; justify-content: center; font-size: 15px; color: #cbd5e1; }
+  .form label { display: flex; flex-direction: column; gap: 0.3em; text-align: left; }
+  .form select { font: inherit; padding: 0.3em; border-radius: 0.4em; }
+  .state { color: #94a3b8; font-size: 15px; }
+  .err { color: #f87171; max-width: 40em; white-space: pre-wrap; }
+  .links a { color: #93c5fd; margin: 0 0.6em; font-size: 14px; }
+  @media (max-height: 480px) {
+    .screen { gap: 0.55em; padding: 0.8em; }
+    h1 { font-size: 24px; }
+    .steps { font-size: 14px; }
+  }
+  #dark { position: fixed; inset: 0; z-index: 20; background: #000; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.5em; color: #475569; font-size: 15px; text-align: center; padding: 1em; }
+  #dark[hidden] { display: none; }
+</style>
+</head>
+<body>
+
+<div id="stage">
+  <video id="video" playsinline muted></video>
+  <canvas id="overlay"></canvas>
+  <div id="bar">
+    <span id="netPill" class="pill">Связь...</span>
+    <span id="seePill" class="pill">Никого не вижу</span>
+    <span class="sp"></span>
+    <span id="fps" class="pill">-- к/с</span>
+  </div>
+  <div id="rotate" hidden>Поверните телефон горизонтально,<br>чтобы в кадр поместились двое</div>
+  <div id="tools">
+    <button id="btnDark" type="button">Погасить экран</button>
+    <button id="btnStop" type="button">Стоп</button>
+  </div>
+</div>
+
+<div id="start" class="screen">
+  <h1>Телефон как камера</h1>
+  <div id="netState" class="pill">Подключаюсь к компьютеру...</div>
+  <div class="row">
+    <button id="btnStart" class="big" type="button">Включить камеру</button>
+    <button id="btnDemo" class="big ghost" type="button">Проверка без камеры</button>
+  </div>
+  <div id="loadState" class="state">Загружаю нейросеть...</div>
+  <p id="err" class="err"></p>
+  <ol class="steps">
+    <li>На проекторе или компьютере откройте игру и выберите «Телефон как камера».</li>
+    <li>Здесь нажмите «Включить камеру».</li>
+    <li>Поставьте телефон горизонтально под изображением, камерой к игрокам. Встаньте в 2,5-3,5 м, чтобы оба были видны целиком. Слева 🔵 игрок 1, справа 🟣 игрок 2.</li>
+  </ol>
+  <div class="form">
+    <label>Камера
+      <select id="setFacing">
+        <option value="environment">Основная (задняя), лучше качество</option>
+        <option value="user">Фронтальная</option>
+      </select>
+    </label>
+    <label>Нейросеть
+      <select id="setModel">
+        <option value="lite">Лёгкая, быстрее</option>
+        <option value="full">Точная, медленнее</option>
+      </select>
+    </label>
+  </div>
+  <div class="links"><a href="runner.html">Игра на этом устройстве</a><a href="index.html">Тест движений</a></div>
+</div>
+
+<div id="dark" hidden>
+  <div id="darkText">Камера работает</div>
+  <div>Коснитесь экрана, чтобы включить его снова</div>
+</div>
+
+<script type="module" src="js/camera.js"></script>
+</body>
+</html>
